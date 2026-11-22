@@ -1,7 +1,7 @@
 <img width="2614" height="195" alt="image" src="https://github.com/user-attachments/assets/89d26d87-9f6e-4ca0-8081-eba1596740f6" />
 Seed Snapshot
 
-# ECE 3715 Mini-Project 3 ## Random Vectors and the Multivariate Gaussian   
+# ECE 3715 Mini-Project 3 Random Vectors and the Multivariate Gaussian   
 
 # Team Contributions
 
@@ -27,4 +27,4 @@ All 28 code cells completed in 17 seconds in the latest run, covering Steps 1–
 
 ## Project Video
 
-[Add the presentation link here, if applicable.]
+(https://youtu.be/kUTT7BX2bTw)
