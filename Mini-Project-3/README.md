@@ -27,4 +27,4 @@ All 28 code cells completed in 17 seconds in the latest run, covering Steps 1–
 
 ## Project Video
 
-(https://youtu.be/kUTT7BX2bTw)
+[Our project video](https://youtu.be/kUTT7BX2bTw)
