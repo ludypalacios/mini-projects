@@ -6,7 +6,7 @@ Seed Snapshot
 
 # Team Contributions
 
--Richmond Ian Ramirez: Implemented 
+-Richmond Ian Ramirez: Implemented part1 steps 1-3 and Bonus A, Part2:TrackA2 steps 1-4
 
 -Ludy A. Palacios: Implemented
 
