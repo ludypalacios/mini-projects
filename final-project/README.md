@@ -16,3 +16,6 @@ Seed Snapshot
 ## Random Seed
 1991319134
 
+report roughdraft
+https://docs.google.com/document/d/1gI9-CLDcjRKseMTc6GYygN-L4qfdg5wu9Npc2UgtHzU/edit?usp=sharing
+
