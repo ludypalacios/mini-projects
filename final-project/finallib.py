@@ -55,6 +55,9 @@ def linear_discriminant(x, mu0, mu1, S):
     S = np.atleast_2d(np.asarray(S, dtype=float))
     x = np.atleast_2d(np.asarray(x, dtype=float))
 
+    # A solve can return enormous weights for a numerically rank-deficient estimate.
+    if is_singular(S):
+        raise np.linalg.LinAlgError("Covariance is rank deficient; a linear detector cannot be fitted")
     w = np.linalg.solve(S, mu1 - mu0)
     tau = w @ (mu0 + mu1) / 2.0
     return x @ w - tau
@@ -303,11 +306,12 @@ def cfar_pd_swerling1(alpha, M, snr, inr=()):
     P_D = E[exp(-alpha Z / (M (1+s)))], with Z a sum of independent exponentials,
         = (1 + a)^-(M-k) * prod_j (1 + a (1 + I_j))^-1,   a = alpha / (M (1+s)),
     where k = len(inr) reference cells hold interferers with linear INRs I_j.
+    Entries in inr may be arrays for a parameter sweep; its first axis counts cells.
     """
     snr = np.asarray(snr, dtype=float)
     inr = np.atleast_1d(np.asarray(inr, dtype=float))
     a = np.asarray(alpha, dtype=float) / (np.asarray(M, dtype=float) * (1.0 + snr))
-    out = (1.0 + a) ** (-(np.asarray(M, dtype=float) - inr.size))
+    out = (1.0 + a) ** (-(np.asarray(M, dtype=float) - len(inr)))
     for I in inr:
         out = out / (1.0 + a * (1.0 + I))
     return out
@@ -362,3 +366,94 @@ def ca_cfar(x, M, guard, alpha):
     det = np.zeros(x.shape, dtype=bool)
     det[..., k] = x[..., k] > thr[..., k]
     return thr, det
+
+
+
+def auc_standard_error(s0, s1):
+    """Nonparametric SE of the two-sample empirical AUC, including half credit for ties.
+
+    Each positive score's placement is its win fraction against the negatives.
+    Each negative score's placement is the positive win fraction against it.
+    The independent class contributions are var(positive placements)/n1 and
+    var(negative placements)/n0. This is the two-sample U-statistic SE.
+    """
+    s0 = np.ravel(np.asarray(s0, dtype=float))
+    s1 = np.ravel(np.asarray(s1, dtype=float))
+    if s0.size < 2 or s1.size < 2:
+        raise ValueError("AUC standard error needs at least two scores per class")
+    sorted0, sorted1 = np.sort(s0), np.sort(s1)
+    lo0 = np.searchsorted(sorted0, s1, side="left")
+    hi0 = np.searchsorted(sorted0, s1, side="right")
+    positive_placements = (lo0 + hi0) / (2.0 * s0.size)
+    lo1 = np.searchsorted(sorted1, s0, side="left")
+    hi1 = np.searchsorted(sorted1, s0, side="right")
+    negative_placements = 1.0 - (lo1 + hi1) / (2.0 * s1.size)
+    variance = (positive_placements.var(ddof=1) / s1.size
+                + negative_placements.var(ddof=1) / s0.size)
+    return float(np.sqrt(variance))
+
+
+
+def gaussian_sprt(delta, truth, boundary, rng, max_samples=10_000):
+    """Simulate the symmetric Gaussian SPRT using its exact LLR increments.
+
+    Under class i, increments have mean (2*i-1)*delta**2/2 and SD delta.
+    Return (decisions, sample_counts). All paths must stop before max_samples;
+    an unfinished path raises an error instead of being forced into a decision.
+    Only paths that have not stopped receive new observations.
+    """
+    truth = np.asarray(truth, dtype=bool)
+    if truth.ndim != 1 or truth.size == 0:
+        raise ValueError("truth must be a nonempty one-dimensional array")
+    if not np.isfinite(delta) or delta <= 0:
+        raise ValueError("delta must be finite and positive")
+    if not np.isfinite(boundary) or boundary <= 0:
+        raise ValueError("boundary must be finite and positive")
+    if not isinstance(max_samples, (int, np.integer)) or max_samples < 1:
+        raise ValueError("max_samples must be a positive integer")
+
+    totals = np.zeros(truth.size)
+    decisions = np.zeros(truth.size, dtype=bool)
+    sample_counts = np.zeros(truth.size, dtype=np.int64)
+    drift = (2 * truth.astype(float) - 1) * delta**2 / 2
+    active = np.arange(truth.size)
+    for step in range(1, max_samples + 1):
+        totals[active] += drift[active] + delta * rng.standard_normal(active.size)
+        upper = totals[active] >= boundary
+        lower = totals[active] <= -boundary
+        stopped = upper | lower
+        decisions[active[upper]] = True
+        sample_counts[active[stopped]] = step
+        active = active[~stopped]
+        if active.size == 0:
+            return decisions, sample_counts
+    raise RuntimeError(f"{active.size} SPRT paths unfinished at max_samples={max_samples}")
+
+
+def gaussian_sprt_reference(delta, boundary, order=160):
+    """Return (false-alarm probability, mean count under H0) by quadrature.
+
+    Solve the first-step integral equations on (-boundary, boundary) with
+    Gauss-Legendre quadrature. Symmetry gives the same miss rate and H1 mean.
+    This deterministic reference includes discrete-observation overshoot.
+    """
+    from scipy.special import roots_legendre
+
+    if delta <= 0 or boundary < 0:
+        raise ValueError("delta must be positive and boundary nonnegative")
+    nodes, weights = roots_legendre(order)
+    positions = boundary * nodes
+    weights = boundary * weights
+    drift = -delta**2 / 2
+    standardized = (positions[None, :] - positions[:, None] - drift) / delta
+    kernel = np.exp(-0.5 * standardized**2) / (delta * np.sqrt(2 * np.pi))
+    transition = kernel * weights[None, :]
+    upper_exit = q_function((boundary - positions - drift) / delta)
+    solutions = np.linalg.solve(
+        np.eye(order) - transition, np.column_stack([upper_exit, np.ones(order)])
+    )
+    from_zero = np.exp(-0.5 * ((positions - drift) / delta)**2)
+    from_zero *= weights / (delta * np.sqrt(2 * np.pi))
+    error = q_function((boundary - drift) / delta) + from_zero @ solutions[:, 0]
+    mean_count = 1 + from_zero @ solutions[:, 1]
+    return float(error), float(mean_count)
