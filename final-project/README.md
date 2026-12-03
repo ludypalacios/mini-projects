@@ -63,22 +63,6 @@ The notebook derives the exact CA-CFAR threshold multiplier and detection probab
 
 Numerical comparisons include trial counts, differences from theory, and standard errors. The limitations discuss homogeneous-window assumptions, independence, target fluctuations, and validation using synthetic data.
 
-## Running the Project
-
-Use a Python 3 Jupyter kernel with NumPy 2.x, SciPy, Matplotlib, scikit-learn, and ipykernel installed.
-
-```bash
-python -m pip install "numpy>=2" scipy matplotlib scikit-learn notebook ipykernel
-```
-
-Keep the notebooks and `finallib.py` together. Start Jupyter from this folder.
-
-```bash
-python -m notebook
-```
-
-For each notebook, restart its kernel and run all cells from top to bottom. Part II creates the `figures` folder and saves its plots automatically. Both notebooks print elapsed runtime in their final code cell.
-
 ## Runtime and Verification
 
 The latest runtimes reported by the team are approximately as follows.
