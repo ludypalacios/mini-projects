@@ -16,7 +16,7 @@ This project develops Gaussian detectors and applies probability models to radar
 | --- | --- |
 | Richmond Ian Ramirez | Implemented Part I Steps 1–3 and Bonus A, and Part II Track A2 Sections 1–4. |
 | Ludy A. Palacios | Implemented Part I Steps 4–5 and Bonus D, completed the Part II CFAR-loss and target-masking experiments, revised the notebooks and supporting library, and finalized the report. |
-| Andrew Santillana | Will review all required steps, both extra-credit sections, and the report before final submission. |
+| Andrew Santillana | Completed the final review of Part I (Steps 1–5), Bonuses A and D, Part II (Track A2), and the six-page report. Verified both notebooks run successfully within the required time limits and confirmed that both use the same random seed (1991319134). No changes to the project files were needed. |
 
 ## Random Seed
 
